@@ -129,8 +129,8 @@ body.inIdea #foot{display:none}
 <button id="later" class="icon" title="Следующее место" aria-label="Следующее место"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
 <i class="sep"></i><button id="quitIdea" class="icon" title="Вернуться к прежнему виду" aria-label="Вернуться к прежнему виду"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
 </div></nav>
-<section id="dew" class="glass normal" aria-label="Варианты росы 200 м">
-<div id="dewRow"></div><div id="dewText" aria-live="polite"><b id="dewName"></b><small id="dewNote"></small></div>
+<section id="dew" class="glass normal" aria-label="Роса 200 м">
+<div id="dewText" aria-live="polite"><b id="dewName"></b><small id="dewNote"></small></div>
 <div id="dewGo">Встать: <button id="dewIn">Вход</button><button id="dewMid">Проход</button><button id="dewHall">Зал</button></div></section>
 <div id="foot" class="glass normal"><kbd>W A S D</kbd> или <kbd>↑ ← ↓ →</kbd> ходить <i class="sep"></i>Ведите мышь <kbd>Esc</kbd> пауза <kbd>F</kbd> круговой обзор</div>
 <div id="pauseHint" role="status" class="glass normal" hidden>Обзор на паузе · <kbd>Esc</kbd> продолжить</div>
@@ -140,7 +140,7 @@ body.inIdea #foot{display:none}
 <canvas width="800" height="650" id="map" title="Нажмите на комнату для перехода" aria-label="Карта офиса"></canvas>
 <button id="zoom" title="Увеличить карту" aria-label="Увеличить карту"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
 </section>
-<div class="glass normal" id="help" hidden>Нажмите на комнату на карте для перехода. Кнопка в углу увеличит карту.<br>Цифры вверху или клавиша <kbd>V</kbd> меняют вариант росы на потолке.<br>Кнопка «Что купили» или клавиши 1-9 и 0 покажут, где что висит.<br>Двигайте мышь без нажатия. Стрелка в центре окна: взгляд прямо.<br>На телефоне ведите пальцем.<br><kbd>Esc</kbd>: приостановить или продолжить обзор. На паузе удобно менять свет и пользоваться картой.<br><kbd>F</kbd> или двойной щелчок: круговой обзор без границ окна. Вернуть курсор: <kbd>Esc</kbd>.</div>
+<div class="glass normal" id="help" hidden>Нажмите на комнату на карте для перехода. Кнопка в углу увеличит карту.<br>Кнопки «Вход», «Проход» и «Зал» ставят туда, откуда виден потолок.<br>Кнопка «Что купили» или клавиши 1-9 и 0 покажут, где что висит.<br>Двигайте мышь без нажатия. Стрелка в центре окна: взгляд прямо.<br>На телефоне ведите пальцем.<br><kbd>Esc</kbd>: приостановить или продолжить обзор. На паузе удобно менять свет и пользоваться картой.<br><kbd>F</kbd> или двойной щелчок: круговой обзор без границ окна. Вернуть курсор: <kbd>Esc</kbd>.</div>
 <img id="original" alt="Фотография офиса" hidden>
 <div class="glass" id="viewbar" hidden>
 <button id="prev" class="icon" aria-label="Предыдущее фото">❮</button>
@@ -2322,7 +2322,7 @@ function dewPlans(){
  let eight=[];{const r=fit(ring,24,.6,1);for(let i=0;i<8;i++){const s=i%2?[...r].reverse():r;eight=eight.concat(i?s.slice(1):s)}}
  // Шатер: лучи из середины зала к стенам, над входом такой же веер от двери.
  const mid=[400,430],rim=[[545,640],[510,745],[400,765],[300,745],[212,740],[212,640],[212,540],[212,440],[212,340],[212,240],[290,165],[400,180],[500,215],[610,240],[610,340],[610,440],[610,540]];
- const tent=fit(z=>[[864,700],...[827,790,753].flatMap(x=>[[840,z],[x,700]]),[840,z],[722,672],[545,625],mid,...rim.flatMap(p=>[p,mid]),...rim.filter((_,i)=>[1,4,8,12,15].includes(i)).flatMap(p=>[p,mid])],198.7,1120,1262);
+ const tent=fit(z=>[[864,700],...[827,790,753].flatMap(x=>[[840,z],[x,700]]),[840,z],[722,672],[545,625],mid,...rim.flatMap(p=>[p,mid]),...rim.filter((_,i)=>[1,4,8,12].includes(i)).flatMap(p=>[p,mid])],198.7,1120,1262);
  // Ромбы: туда зигзаг, обратно зеркальный. Весь круг проходим дважды.
  const loop=q=>{const z=1235,west=400-q;const rows=[752,680,608,536,464,392,320,248],E=rows.map(q=>[east(q),q]),W=rows.map(q=>[west,q]),go=[],ret=[];
   rows.forEach((_,i)=>{go.push(i%2?E[i]:W[i]);ret.push(i%2?W[i]:E[i])});
@@ -2671,7 +2671,7 @@ function draw(seconds){
  reflectView();U.resY.value=canvas.height;render.render(scene,cam)
 }
 function size(w,h){render.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
-function init(){noiseTexture();shell();interior();purchased();footprints();compileWorld();setDew(/^#[0-5]$/.test(location.hash)?+location.hash[1]:1);pose([794,1296,1,-9,64,1.43]);size(innerWidth,innerHeight);draw(0)}
+function init(){noiseTexture();shell();interior();purchased();footprints();compileWorld();setDew(4);pose([794,1296,1,-9,64,1.43]);size(innerWidth,innerHeight);draw(0)}
 init();
 
 const map=$('map'),ctx=map.getContext('2d'),held=new Set(),stick=$('stick');
@@ -2709,7 +2709,6 @@ function controls(){
  $('time').innerHTML='<svg viewBox="0 0 24 24">'+(sunny?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>':'<path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/>')+'</svg>'+(sunny?'День':'Вечер');
  $('time').title=sunny?'Переключить на вечер':'Переключить на день';
  $('lamp').setAttribute('aria-pressed',lit);$('winter').setAttribute('aria-pressed',winter);
- for(const b of $('dewRow').children)b.setAttribute('aria-pressed',winter&&+b.dataset.n===dew);
  $('dewName').textContent=dews[dew].name;$('dewNote').textContent=winter?dews[dew].note:'украшения выключены';
  dirty=true
 }
@@ -2719,7 +2718,7 @@ const presents=[
  ['Вход и зеркала',[815,1262,-4,-5,70,1.48],'роса 200 м'],
  ['Стойка',[742,985,38,6,64,1.48],'бахрома 2х0,7 м, серебряные шары'],
  ['Подвеска',[836,1022,39,-13,48,1.48],'подвеска с пятью шарами'],
- ['Окно в зале',[372,319,-90,-5,62,1.48],'та же роса 200 м, нитями'],
+ ['Шатер в зале',[395,735,0,-13,72,1.48],'роса 200 м лучами из середины'],
  ['Столы в бумаге',[519,412,59,31,60,1.48],'бумага 4 рулона'],
  ['Переговорная',[786,548,3,-5,58,1.48],'вторая бахрома 2х0,7 м'],
  ['Кухня',[288,891,-2,4,64,1.48],'роса на батарейках, золотые шарики'],
@@ -2734,7 +2733,7 @@ function showIdea(i){
  const [label,view]=presents[ideaIndex];
  winter=true;release();expand(false);offHint();pose(view);setForward();
  $('ideaName').textContent=label;
- $('ideaNo').textContent=(ideaIndex+1)+' / '+presents.length+'  '+(dew&&ideaIndex===1?'роса 200 м по потолку':dew&&ideaIndex===4?'росы нет, вся на потолке':presents[ideaIndex][2]);
+ $('ideaNo').textContent=(ideaIndex+1)+' / '+presents.length+'  '+(dew&&ideaIndex===1?'роса 200 м по потолку':presents[ideaIndex][2]);
  $('ideaBar').hidden=false;$('firstIdea').hidden=true;
  document.body.classList.add('inIdea');
  controls();mini()
@@ -2747,14 +2746,6 @@ function leaveIdeas(restore=false){
  document.body.classList.remove('inIdea');
  $('ideaBar').hidden=true;$('firstIdea').hidden=false
 }
-function chooseDew(n){
- n=(n+dews.length)%dews.length;setDew(n);
- if(!winter){winter=true;if(!allowed(user.x,user.z))gotoRoom(3)}
- try{history.replaceState(null,'','#'+n)}catch{}
- if(ideaIndex>=0){const v={...user};showIdea(ideaIndex);user=v}
- controls();mini()
-}
-for(const n of [1,2,3,4,5,0]){const b=document.createElement('button');b.dataset.n=n;b.textContent=n||'Сейчас';b.title=dews[n].name;b.onclick=()=>chooseDew(n);$('dewRow').append(b)}
 // Точки, откуда лучше всего виден потолок.
 const roofViews={dewIn:[794,1290,0,-13],dewMid:[715,630,-90,-10],dewHall:[395,735,0,-13]};
 for(const id in roofViews)$(id).onclick=()=>{leaveIdeas();release();expand(false);offHint();pose(roofViews[id]);setForward();dirty=true;mini()};
@@ -2889,7 +2880,6 @@ window.addEventListener('keydown',e=>{
  if(compare){if(e.key==='Escape')endCompare();else if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();openCompare(compare+(e.key==='ArrowLeft'?-1:1))}return}
  if(!e.ctrlKey&&!e.altKey&&!e.metaKey&&/^[0-9]$/.test(e.key)){if(!e.repeat)showIdea((+e.key+9)%10);return}
  if(/^Key[WASD]$|^Arrow|^Shift/.test(e.code)){e.preventDefault();held.add(e.code);offHint()}
- if(e.code==='KeyV'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey)chooseDew(dew+1);
  if(e.code==='KeyF'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey){e.preventDefault();freeLook()}
  if(e.key==='Escape'&&!e.repeat){
   if(document.pointerLockElement===canvas){document.exitPointerLock();return}
