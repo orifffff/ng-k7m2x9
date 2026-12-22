@@ -101,9 +101,9 @@ body.inIdea #foot{display:none}
 #dewRow,#dewGo{display:flex;justify-content:center;align-items:center;gap:3px}
 #dewRow button{min-width:38px;font-size:16px}#dewRow button:last-child{font-size:13px}
 #dewText{padding:2px 6px 5px;line-height:1.35}#dewText b{display:block;color:var(--gold);font-weight:600}#dewText small{font-size:12.5px;color:#d8dade}
-#dewGo{border-top:1px solid #ffffff1f;padding-top:5px;font-size:12.5px;color:#aeb2b8}#dewGo button{height:28px;padding:0 10px;color:#fff;font-size:12.5px}
+#dewGo{border-top:1px solid #ffffff1f;padding-top:5px;font-size:12.5px;color:#aeb2b8}#dewGo button{height:28px;padding:0 10px;color:#fff;font-size:12.5px}#dewGo button[aria-pressed=true]{color:var(--gold)}
 #help{top:150px}
-@media(max-width:1100px),(pointer:coarse),(max-height:450px){#dew{top:calc(max(var(--edge),env(safe-area-inset-top)) + 98px);left:var(--edge);transform:none;padding:3px 5px 5px}#dewRow button{height:34px;min-width:34px;padding:0 6px}#dewRow{gap:1px}#help{top:240px}#pauseHint{top:auto}}
+@media(max-width:1100px),(pointer:coarse),(max-height:450px){#dew{top:calc(max(var(--edge),env(safe-area-inset-top)) + 98px);left:var(--edge);transform:none;padding:3px 5px 5px}#dewRow button{height:34px;min-width:34px;padding:0 6px}#dewRow{gap:1px}#dewGo{gap:0}#dewGo button{padding:0 7px}#help{top:240px}#pauseHint{top:auto}}
 @media(max-height:450px){#dew{top:54px;left:auto;right:var(--edge)}#dewGo{display:none}}
 </style></head><body>
 <div id="start"><b id="notice">Загружаю офис…</b></div>
@@ -131,7 +131,7 @@ body.inIdea #foot{display:none}
 </div></nav>
 <section id="dew" class="glass normal" aria-label="Роса 200 м">
 <div id="dewText" aria-live="polite"><b id="dewName"></b><small id="dewNote"></small></div>
-<div id="dewGo">Встать: <button id="dewIn">Вход</button><button id="dewMid">Проход</button><button id="dewHall">Зал</button></div></section>
+<div id="dewGo"><button id="dewNum" title="Номера креплений по порядку">Номера</button><i class="sep"></i><button id="dewPlug" title="Встать у розетки">Розетка</button><button id="dewIn">Вход</button><button id="dewMid">Проход</button><button id="dewHall">Зал</button></div></section>
 <div id="foot" class="glass normal"><kbd>W A S D</kbd> или <kbd>↑ ← ↓ →</kbd> ходить <i class="sep"></i>Ведите мышь <kbd>Esc</kbd> пауза <kbd>F</kbd> круговой обзор</div>
 <div id="pauseHint" role="status" class="glass normal" hidden>Обзор на паузе · <kbd>Esc</kbd> продолжить</div>
 <div id="stick" class="normal"><div id="knob"></div></div>
@@ -2321,8 +2321,12 @@ function dewPlans(){
  const ring=k=>[[812,1262],[806,1085],[765,895],[755,702],[655,640],[545,625],...[[585,455],[560,265],[395,205],[240,250],[225,440],[235,620]].map(([x,z])=>[400+(x-400)*k,440+(z-440)*k]),[300,740]];
  let eight=[];{const r=fit(ring,24,.6,1);for(let i=0;i<8;i++){const s=i%2?[...r].reverse():r;eight=eight.concat(i?s.slice(1):s)}}
  // Шатер: лучи из середины зала к стенам, над входом такой же веер от двери.
- const mid=[400,430],rim=[[545,640],[510,745],[400,765],[300,745],[212,740],[212,640],[212,540],[212,440],[212,340],[212,240],[290,165],[400,180],[500,215],[610,240],[610,340],[610,440],[610,540]];
- const tent=fit(z=>[[864,700],...[827,790,753].flatMap(x=>[[840,z],[x,700]]),[840,z],[722,672],[545,625],mid,...rim.flatMap(p=>[p,mid]),...rim.filter((_,i)=>[1,4,8,12].includes(i)).flatMap(p=>[p,mid])],198.7,1120,1262);
+ // Розетка у входной двери, первое крепление под потолком над ней. Провод до первой лампы 3 м: 2,39 м вверх, остальное до точки 2.
+ const mid=[400,430],top=[872,1310],rim=[[510,745],[400,765],[300,745],[212,740],[212,640],[212,540],[212,440],[212,340],[212,240],[290,165],[400,180],[500,215],[610,240],[610,340],[610,440],[610,540]];
+ const tentWay=(z,n)=>{const A=[840,z],t=.615*80/Math.hypot(A[0]-top[0],A[1]-top[1]),from=[top[0]+(A[0]-top[0])*t,top[1]+(A[1]-top[1])*t];
+  return [from,A,...[864,827,790,753].flatMap(x=>[[x,700],A]),[722,672],[545,625],mid,...rim.flatMap(p=>[p,mid]),...[3,11,7,15,1,9].slice(0,n).flatMap(i=>[rim[i],mid])]};
+ let tentN=0;while(tentN<6&&len(tentWay(1258,tentN))<198.7)tentN++;
+ const tent=fit(z=>tentWay(z,tentN),198.7,1100,1258);
  // Ромбы: туда зигзаг, обратно зеркальный. Весь круг проходим дважды.
  const loop=q=>{const z=1235,west=400-q;const rows=[752,680,608,536,464,392,320,248],E=rows.map(q=>[east(q),q]),W=rows.map(q=>[west,q]),go=[],ret=[];
   rows.forEach((_,i)=>{go.push(i%2?E[i]:W[i]);ret.push(i%2?W[i]:E[i])});
@@ -2332,9 +2336,9 @@ function dewPlans(){
   {name:'Зигзаг в одну нить',path:one,time:'1,5 часа'},
   {name:'Зигзаг в две нити',path:two,time:'50 минут'},
   {name:'Ожерелье в восемь нитей',path:eight,time:'30 минут'},
-  {name:'Шатер из середины зала',path:tent,time:'часа'},
+  {name:'Шатер из середины зала',path:tent,time:'часа',start:top,socket:[858,1315]},
   {name:'Ромбы крест-накрест',path:cross,time:'часа'}
- ].map(p=>({...p,flat:len(p.path),hooks:new Map(p.path.map(q=>[q.map(Math.round).join(),q]))}))
+ ].map(p=>({...p,flat:len(p.path),hooks:new Map((p.start?[p.start,...p.path.slice(1)]:p.path).map(q=>[q.map(Math.round).join(),q]))}))
 }
 // Нить в метрах: повторные проходы по одному пролету расходятся и висят на разной высоте.
 function dewLine(path){
@@ -2580,9 +2584,30 @@ function buildDew(n){
   lampsOn(l,2000,{every:6,warm:.13,reach:.6});
   // Общий мягкий свет от потолка вниз.
   for(let i=0;i<100;i++)source(...l.at(l.total*(i+.5)/100),2,.05,1.7);
-  for(const [x,z] of dews[n].hooks.values())cyl(X(x),HOOK_Y+.004,X(z),.007,.007,.03,'#c9ccd2',6)
+  for(const [x,z] of dews[n].hooks.values())cyl(X(x),HOOK_Y+.004,X(z),.007,.007,.03,'#c9ccd2',6);
+  if(dews[n].socket)socketAndNumbers(dews[n])
  }
  compileWorld();layer=0;festive=false;dewReady[n]=true
+}
+// Номера креплений по порядку развески и розетка у входной двери.
+const badges=[];let numbered=true;
+function badge(text,x,y,z,size,back){
+ const c=document.createElement('canvas'),wide=text.length>2;c.height=128;c.width=wide?384:128;const g=c.getContext('2d');
+ g.fillStyle='#14161a';g.beginPath();g.roundRect(2,2,c.width-4,124,62);g.fill();g.fillStyle=back;g.beginPath();g.roundRect(9,9,c.width-18,110,55);g.fill();
+ g.fillStyle='#14161a';g.font='700 '+(wide?60:74)+'px Segoe UI,Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(text,c.width/2,69);
+ const t=new T.CanvasTexture(c);t.colorSpace=T.NoColorSpace;t.generateMipmaps=true;
+ const m=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{pic:{value:t},size:{value:new T.Vector2(size*c.width/128,size)}},
+  vertexShader:'uniform vec2 size;varying vec2 st;void main(){st=uv;vec4 p=modelViewMatrix*vec4(0.,0.,0.,1.);float d=-p.z;p.xy+=position.xy*size*clamp(d/3.2,.75,1.7);p.z+=.05;gl_Position=projectionMatrix*p;}',
+  fragmentShader:'uniform sampler2D pic;varying vec2 st;void main(){gl_FragColor=texture2D(pic,st);if(gl_FragColor.a<.02)discard;}'});
+ const o=new T.Mesh(new T.PlaneGeometry(1,1),m);o.position.set(x,y,z);o.frustumCulled=false;o.renderOrder=5;scene.add(o);badges.push(o)
+}
+function socketAndNumbers(p){
+ const [sx,sz]=p.socket.map(X),[hx,hz]=p.start.map(X),[dx,dz]=p.path[0].map(X),y=.35;
+ box(sx,y,sz-.004,.086,.086,.014,'white');cyl(sx,y,sz-.013,.031,.031,.006,'#dbd7d1',20,0,Q);
+ box(sx,y,sz-.034,.04,.052,.04,'#2b3a30');
+ for(const [a,b] of [[[sx,y+.02,sz-.034],[hx,y+.2,sz-.012]],[[hx,y+.2,sz-.012],[hx,HOOK_Y-.02,sz-.012]],[[hx,HOOK_Y-.02,sz-.012],[hx,HOOK_Y,hz]],[[hx,HOOK_Y,hz],[dx,HOOK_Y,dz]]])rod(...a,...b,.0035,'#3f7a55',6);
+ let i=0;for(const [x,z] of p.hooks.values()){i++;badge(String(i),X(i===1?x-11:x),i===1?2.4:2.6,X(z),.15,i===1?'#7dde8c':i===9?'#ffb84d':'#ffffff')}
+ badge('Розетка',sx-.02,y+.17,sz-.06,.1,'#7dde8c')
 }
 function setDew(n){
  if(n===dew)return;
@@ -2668,7 +2693,9 @@ function draw(seconds){
  if(b.zone==11)b.obj.position.z=1.145;
  if(b.zone==10)b.obj.position.x=.87*clamp((1.44-Math.hypot(x-X(111),z-X(692)))*1.3,0,1)
  }
- reflectView();U.resY.value=canvas.height;render.render(scene,cam)
+ for(const b of badges)b.visible=false;
+ reflectView();for(const b of badges)b.visible=winter&&numbered;
+ U.resY.value=canvas.height;render.render(scene,cam)
 }
 function size(w,h){render.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 function init(){noiseTexture();shell();interior();purchased();footprints();compileWorld();setDew(4);pose([794,1296,1,-9,64,1.43]);size(innerWidth,innerHeight);draw(0)}
@@ -2709,7 +2736,7 @@ function controls(){
  $('time').innerHTML='<svg viewBox="0 0 24 24">'+(sunny?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>':'<path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/>')+'</svg>'+(sunny?'День':'Вечер');
  $('time').title=sunny?'Переключить на вечер':'Переключить на день';
  $('lamp').setAttribute('aria-pressed',lit);$('winter').setAttribute('aria-pressed',winter);
- $('dewName').textContent=dews[dew].name;$('dewNote').textContent=winter?dews[dew].note:'украшения выключены';
+ $('dewNum').setAttribute('aria-pressed',winter&&numbered);$('dewName').textContent=dews[dew].name;$('dewNote').textContent=winter?dews[dew].note:'украшения выключены';
  dirty=true
 }
 // Обычные точки обзора в той же сцене, без загрузки дополнительных файлов.
@@ -2746,8 +2773,9 @@ function leaveIdeas(restore=false){
  document.body.classList.remove('inIdea');
  $('ideaBar').hidden=true;$('firstIdea').hidden=false
 }
+$('dewNum').onclick=()=>{numbered=winter?!numbered:true;winter=true;controls()};
 // Точки, откуда лучше всего виден потолок.
-const roofViews={dewIn:[794,1290,0,-13],dewMid:[715,630,-90,-10],dewHall:[395,735,0,-13]};
+const roofViews={dewIn:[794,1290,0,-13],dewMid:[715,630,-90,-10],dewHall:[395,735,0,-13],dewPlug:[812,1090,166,0]};
 for(const id in roofViews)$(id).onclick=()=>{leaveIdeas();release();expand(false);offHint();pose(roofViews[id]);setForward();dirty=true;mini()};
 $('firstIdea').onclick=()=>showIdea(0);
 $('earlier').onclick=()=>showIdea(ideaIndex-1);
