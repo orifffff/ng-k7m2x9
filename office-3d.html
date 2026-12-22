@@ -2340,6 +2340,11 @@ function dewPlans(){
   {name:'Ромбы крест-накрест',path:cross,time:'часа'}
  ].map(p=>({...p,flat:len(p.path),hooks:new Map((p.start?[p.start,...p.path.slice(1)]:p.path).map(q=>[q.map(Math.round).join(),q]))}))
 }
+// Номера проходов: у каждого крепления все числа, когда нить к нему приходит.
+function dewVisits(p){
+ const keys=[...p.hooks.keys()],out=keys.map(()=>[]);out[0].push(1);
+ p.path.slice(1).forEach((q,i)=>out[keys.indexOf(q.map(Math.round).join())].push(i+2));return out
+}
 // Нить в метрах: повторные проходы по одному пролету расходятся и висят на разной высоте.
 function dewLine(path){
  const seen={},key=(a,b)=>[a,b].map(q=>q.map(Math.round).join()).sort().join('|'),spans=[];
@@ -2354,7 +2359,7 @@ function dewLine(path){
  let lo=0,hi=.4;for(let i=0;i<30;i++){const m=(lo+hi)/2;if(make(m).total<DEW_LEN)lo=m;else hi=m}
  return make((lo+hi)/2)
 }
-if(typeof module!=='undefined'&&module.exports)module.exports={dewPlans,dewLine};
+if(typeof module!=='undefined'&&module.exports)module.exports={dewPlans,dewLine,dewVisits};
 
 // Только то, что куплено 20.12.2026. Длины и количество ламп взяты с коробок.
 Object.assign(palette,{silver:['#c3c7cd',19],silverMat:['#979ca5',19],glitter:['#c3cad4',18],snowball:['#f1f2f4',18],goldball:['#dda13c',19],redball:['#b30f22',19]});
@@ -2591,13 +2596,14 @@ function buildDew(n){
 }
 // Номера креплений по порядку развески и розетка у входной двери.
 const badges=[];let numbered=true;
-function badge(text,x,y,z,size,back){
- const c=document.createElement('canvas'),wide=text.length>2;c.height=128;c.width=wide?384:128;const g=c.getContext('2d');
- g.fillStyle='#14161a';g.beginPath();g.roundRect(2,2,c.width-4,124,62);g.fill();g.fillStyle=back;g.beginPath();g.roundRect(9,9,c.width-18,110,55);g.fill();
- g.fillStyle='#14161a';g.font='700 '+(wide?60:74)+'px Segoe UI,Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(text,c.width/2,69);
+function badge(rows,x,y,z,size,back,far=1.7){
+ const c=document.createElement('canvas'),g=c.getContext('2d'),font='700 74px Segoe UI,Arial',R=92;g.font=font;
+ const n=rows.length,w=Math.max(...rows.map(r=>g.measureText(r).width));c.width=Math.max(128,Math.ceil(w+64));c.height=36+R*n;
+ g.fillStyle='#14161a';g.beginPath();g.roundRect(2,2,c.width-4,c.height-4,60);g.fill();g.fillStyle=back;g.beginPath();g.roundRect(9,9,c.width-18,c.height-18,54);g.fill();
+ g.fillStyle='#14161a';g.font=font;g.textAlign='center';g.textBaseline='middle';rows.forEach((r,i)=>g.fillText(r,c.width/2,18+R*(i+.54)));
  const t=new T.CanvasTexture(c);t.colorSpace=T.NoColorSpace;t.generateMipmaps=true;
- const m=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{pic:{value:t},size:{value:new T.Vector2(size*c.width/128,size)}},
-  vertexShader:'uniform vec2 size;varying vec2 st;void main(){st=uv;vec4 p=modelViewMatrix*vec4(0.,0.,0.,1.);float d=-p.z;p.xy+=position.xy*size*clamp(d/3.2,.75,1.7);p.z+=.05;gl_Position=projectionMatrix*p;}',
+ const m=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{pic:{value:t},size:{value:new T.Vector2(size*c.width/128,size*c.height/128)}},
+  vertexShader:'uniform vec2 size;varying vec2 st;void main(){st=uv;vec4 p=modelViewMatrix*vec4(0.,0.,0.,1.);float d=-p.z;p.xy+=position.xy*size*clamp(d/3.2,.75,'+far.toFixed(2)+');p.z+=.05;gl_Position=projectionMatrix*p;}',
   fragmentShader:'uniform sampler2D pic;varying vec2 st;void main(){gl_FragColor=texture2D(pic,st);if(gl_FragColor.a<.02)discard;}'});
  const o=new T.Mesh(new T.PlaneGeometry(1,1),m);o.position.set(x,y,z);o.frustumCulled=false;o.renderOrder=5;scene.add(o);badges.push(o)
 }
@@ -2606,8 +2612,10 @@ function socketAndNumbers(p){
  box(sx,y,sz-.004,.086,.086,.014,'white');cyl(sx,y,sz-.013,.031,.031,.006,'#dbd7d1',20,0,Q);
  box(sx,y,sz-.034,.04,.052,.04,'#2b3a30');
  for(const [a,b] of [[[sx,y+.02,sz-.034],[hx,y+.2,sz-.012]],[[hx,y+.2,sz-.012],[hx,HOOK_Y-.02,sz-.012]],[[hx,HOOK_Y-.02,sz-.012],[hx,HOOK_Y,hz]],[[hx,HOOK_Y,hz],[dx,HOOK_Y,dz]]])rod(...a,...b,.0035,'#3f7a55',6);
- let i=0;for(const [x,z] of p.hooks.values()){i++;badge(String(i),X(i===1?x-11:x),i===1?2.4:2.6,X(z),.15,i===1?'#7dde8c':i===9?'#ffb84d':'#ffffff')}
- badge('Розетка',sx-.02,y+.17,sz-.06,.1,'#7dde8c')
+ const visits=p.visits=dewVisits(p);let i=0;
+ for(const [x,z] of p.hooks.values()){const v=visits[i++],many=v.length>5,rows=[];for(let k=0;k<v.length;k+=many?7:5)rows.push(v.slice(k,k+(many?7:5)).join('  '));
+  badge(rows,X(i===1?x-11:x),i===1?2.4:many?2.42:2.6,X(z),many?.13:.15,i===1?'#7dde8c':many||v.length===5?'#ffb84d':v.length>1?'#ffe08a':'#ffffff',many?1.25:1.7)}
+ badge(['Розетка'],sx-.02,y+.17,sz-.06,.1,'#7dde8c')
 }
 function setDew(n){
  if(n===dew)return;
